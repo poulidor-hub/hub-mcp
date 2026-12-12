@@ -10,7 +10,7 @@ name = "hub-mcp"
 version = "0.16.4"
 description = "Serveur MCP stdio exposant les outils du Hub (HUB_stack)."
 requires-python = ">=3.10"
-license = { text = "Proprietary" }
+license = { text = "AGPL-3.0-or-later" }
 dependencies = [
   "mcp>=1.0",
 ]
