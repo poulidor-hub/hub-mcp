@@ -1,5 +1,17 @@
 # Changelog — hub-mcp
 
+## [0.16.5] - 13 décembre 2026
+### ⚡ Licence déclarée dans pyproject.toml : AGPL-3.0-or-later (au lieu de « Proprietary »)
+
+- **pyproject.toml** : `license = { text = "AGPL-3.0-or-later" }` — la
+  déclaration `Proprietary` contredisait l'en-tête SPDX du fichier et le
+  `LICENSE` livré (AGPLv3). Détecté par le runbook `publish-public.sh
+  --verify` (garde « pyproject public ne déclare pas AGPLv3 », dérive
+  historique de l'audit du 12/12/2026). Correction locale de mainteneur
+  (12/12) intégrée au merge ; cette release apporte le bump + le
+  changelog pour la publier.
+- **Aucune modification** des 66 outils ; tests inchangés.
+
 ## [0.16.4] - 26 novembre 2026
 ### ⚡ README public mis à jour — URL voisine vers poulidor-hub, section Mise à jour d'un déploiement
 

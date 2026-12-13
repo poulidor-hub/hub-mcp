@@ -7,7 +7,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "hub-mcp"
-version = "0.16.4"
+version = "0.16.5"
 description = "Serveur MCP stdio exposant les outils du Hub (HUB_stack)."
 requires-python = ">=3.10"
 license = { text = "AGPL-3.0-or-later" }
