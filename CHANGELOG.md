@@ -1,5 +1,22 @@
 # Changelog — hub-mcp
 
+## [0.17.0] — 2026-12-17
+
+### BREAKING — hub_raw_call, hub_backup_restore et hub_atelier_close_all quittent le profil `support`
+
+| Élément | Détail |
+|---------|--------|
+| **Profils** | Les 3 outils sensibles (appel API brut, restauration de backup, fermeture globale des ateliers) ne sont plus exposés en profil `support` : comptes exacts `everyday=21`, `support=46` (au lieu de 49), `full=66`. Les 3 outils restent dans le registre — servis uniquement par `full`. |
+| **Bascule** | Lancer avec `--profile full` (argv) ou `HUB_MCP_PROFILE=full` (env) pour retrouver les 66 outils. |
+
+### Feat — marqueur `X-Hub-Via: hub-mcp` sur les appels Hub-bound
+
+| Élément | Détail |
+|---------|--------|
+| **Mode standalone** | `standalone_client._via_headers()` : le marqueur `X-Hub-Via: hub-mcp` (valeur fixe) est ajouté au login et à chaque appel authentifié (`call_hub_endpoint`, appel direct d'un service découvert) ; il écrase toute valeur fournie. |
+| **Mode app** | Le client résolu par `_LazyHubClient` est enroulé dans un proxy (`_ViaHeaderClient`) qui injecte `X-Hub-Via: hub-mcp` dans les headers de chaque `call_hub_endpoint` (marqueur prioritaire). Le socle n'est pas modifié — les appels natifs des apps ne sont jamais marqués. |
+| **Validation** | Tests : 63 passed (54 → 63 ; 9 nouveaux : comptes de profils full-only, marqueur standalone et mode app). |
+
 ## [0.16.5] - 13 décembre 2026
 ### ⚡ Licence déclarée dans pyproject.toml : AGPL-3.0-or-later (au lieu de « Proprietary »)
 
