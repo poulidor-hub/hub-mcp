@@ -50,6 +50,9 @@ PROFILE_EVERYDAY_IDS = frozenset({
 })
 
 # support : everyday + diagnostiquer & reparer (audit, backups, registration, atelier, debug auth)
+# Note (C1) : hub_raw_call, hub_backup_restore et hub_atelier_close_all sont
+# reserves au profil full (destructifs / appels bruts) — ils restent dans
+# TOOLS/HANDLERS et sont servis par full via filtrage identite.
 PROFILE_SUPPORT_EXTRA_IDS = frozenset({
     "hub_admin_ports_status",
     "hub_app_approve",
@@ -57,7 +60,6 @@ PROFILE_SUPPORT_EXTRA_IDS = frozenset({
     "hub_app_register",
     "hub_app_toggle_active",
     "hub_atelier_list",
-    "hub_atelier_close_all",
     "hub_audit_error_detail",
     "hub_audit_errors",
     "hub_audit_errors_acknowledge",
@@ -74,11 +76,9 @@ PROFILE_SUPPORT_EXTRA_IDS = frozenset({
     "hub_backup_get_latest",
     "hub_backup_list",
     "hub_backup_orphans_list",
-    "hub_backup_restore",
     "hub_backup_stats",
     "hub_backup_trigger",
     "hub_message_m2m_send",
-    "hub_raw_call",
 })
 
 

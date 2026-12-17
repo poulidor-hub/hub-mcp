@@ -112,6 +112,35 @@ class TestProfileIdsAgainstRealRegistry:
         assert PROFILE_EVERYDAY_IDS < support
 
 
+# Outils sensibles réservés au profil full (chantier C1 — durcissement).
+FULL_ONLY_IDS = {"hub_raw_call", "hub_backup_restore", "hub_atelier_close_all"}
+
+
+class TestFullOnlyTools:
+    def test_destructive_and_raw_call_are_full_only(self):
+        everyday = {t.name for t in filter_tools_by_profile(TOOLS, HANDLERS, "everyday")[0]}
+        support = {t.name for t in filter_tools_by_profile(TOOLS, HANDLERS, "support")[0]}
+        full = {t.name for t in filter_tools_by_profile(TOOLS, HANDLERS, "full")[0]}
+        for tool_id in FULL_ONLY_IDS:
+            assert tool_id not in everyday
+            assert tool_id not in support
+            assert tool_id in full
+
+    def test_full_only_ids_still_in_registry(self):
+        """Les 3 outils quittent le profil support, PAS le registre (full les sert)."""
+        names = {t.name for t in TOOLS}
+        for tool_id in FULL_ONLY_IDS:
+            assert tool_id in names
+            assert tool_id in HANDLERS
+
+    def test_profile_counts_exact(self):
+        """Comptes EXACTS des profils : everyday=21, support=46, full=66."""
+        assert len(PROFILE_EVERYDAY_IDS) == 21
+        assert len(PROFILE_EVERYDAY_IDS | PROFILE_SUPPORT_EXTRA_IDS) == 46
+        assert len(TOOLS) == 66
+        assert len(HANDLERS) == 66
+
+
 class TestParcState:
     @pytest.mark.asyncio
     async def test_parc_state_aggregates_real_formats(self):
