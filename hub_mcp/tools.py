@@ -50,6 +50,9 @@ PROFILE_EVERYDAY_IDS = frozenset({
 })
 
 # support : everyday + diagnostiquer & reparer (audit, backups, registration, atelier, debug auth)
+# Note (C1) : hub_raw_call, hub_backup_restore et hub_atelier_close_all sont
+# reserves au profil full (destructifs / appels bruts) — ils restent dans
+# TOOLS/HANDLERS et sont servis par full via filtrage identite.
 PROFILE_SUPPORT_EXTRA_IDS = frozenset({
     "hub_admin_ports_status",
     "hub_app_approve",
@@ -57,7 +60,6 @@ PROFILE_SUPPORT_EXTRA_IDS = frozenset({
     "hub_app_register",
     "hub_app_toggle_active",
     "hub_atelier_list",
-    "hub_atelier_close_all",
     "hub_audit_error_detail",
     "hub_audit_errors",
     "hub_audit_errors_acknowledge",
@@ -74,11 +76,9 @@ PROFILE_SUPPORT_EXTRA_IDS = frozenset({
     "hub_backup_get_latest",
     "hub_backup_list",
     "hub_backup_orphans_list",
-    "hub_backup_restore",
     "hub_backup_stats",
     "hub_backup_trigger",
     "hub_message_m2m_send",
-    "hub_raw_call",
 })
 
 
@@ -142,6 +142,49 @@ def filter_tools_by_profile(tools, handlers, profile):
     return filtered_tools, filtered_handlers
 
 
+# Marqueur d'origine pose par hub-mcp sur tous ses appels Hub-bound (valeur
+# fixe) : il est emis par hub-mcp uniquement, jamais globalement par le socle
+# (les appels natifs des apps ne doivent jamais etre marques).
+VIA_HEADER = {"X-Hub-Via": "hub-mcp"}
+
+# Sentinelle : distingue « json non fourni » de « json=None » (pas de kwarg
+# json superflu lors de la delegation).
+_UNSET = object()
+
+
+class _ViaHeaderClient:
+    """Proxy mince autour du client Hub resolu : injecte ``X-Hub-Via: hub-mcp``.
+
+    Intercepte ``call_hub_endpoint`` — le canal Hub-bound parametrable utilise
+    par tous les handlers (verifie par grep : aucune autre methode socle
+    Hub-bound a headers parametrables) — et fusionne le marqueur dans les
+    headers ; le marqueur ecrase toute valeur fournie par l'appelant. Tout le
+    reste (attributs, methodes, affectations) est delegue au client tel quel.
+    """
+
+    def __init__(self, inner):
+        object.__setattr__(self, "_inner", inner)
+
+    def call_hub_endpoint(self, path, method="GET", json=_UNSET, headers=None, **kwargs):
+        merged = dict(headers) if headers else {}
+        merged.update(VIA_HEADER)
+        # json n'est transmis que s'il est fourni (sinon on preserve les kwargs
+        # exacts de l'appelant — les clients socle/standalone ont tous un defaut).
+        extra = {} if json is _UNSET else {"json": json}
+        return self._inner.call_hub_endpoint(
+            path, method=method, headers=merged, **extra, **kwargs
+        )
+
+    def __getattr__(self, name):
+        return getattr(object.__getattribute__(self, "_inner"), name)
+
+    def __setattr__(self, name, value):
+        setattr(object.__getattribute__(self, "_inner"), name, value)
+
+    def __delattr__(self, name):
+        delattr(object.__getattribute__(self, "_inner"), name)
+
+
 class _LazyHubClient:
     """Proxy a resolution paresseuse vers un client Hub.
 
@@ -154,6 +197,9 @@ class _LazyHubClient:
        méta-repo POULIDOR — configuré par ``HUB_BASE_URL`` /
        ``HUB_ADMIN_USERNAME`` / ``HUB_ADMIN_PASSWORD``.
 
+    Dans les deux modes, le client resolu est enroule dans ``_ViaHeaderClient``
+    qui marque chaque appel Hub-bound ``X-Hub-Via: hub-mcp``.
+
     Le serveur MCP démarre (et liste ses tools) même si aucun backend n'est
     joignable ; seuls les appels d'outils échouent alors, avec un message clair.
     """
@@ -161,24 +207,30 @@ class _LazyHubClient:
     _client = None
 
     @classmethod
+    def _resolve_raw(cls):
+        """Resout le client brut : backend.hub_client (mode app) sinon standalone."""
+        # 1. Mode app : backend.hub_client (depuis une app HUBapp_TEMPLATE_base)
+        try:
+            from backend.hub_client import hub_client as real
+            return real
+        except Exception:
+            pass
+        # 2. Mode standalone : client HTTP direct (depuis le méta-repo, via env)
+        try:
+            from hub_mcp.standalone_client import StandaloneHubClient
+            return StandaloneHubClient()
+        except Exception as exc2:
+            raise RuntimeError(
+                "hub_mcp: aucun backend utilisable. Soit lancer depuis une app "
+                "HUBapp_TEMPLATE_base (expose `backend.hub_client`), soit définir "
+                "les variables d'env HUB_BASE_URL / HUB_ADMIN_USERNAME / "
+                "HUB_ADMIN_PASSWORD pour le mode standalone (ex: méta-repo, dans .secrets)."
+            ) from exc2
+
+    @classmethod
     def _resolve(cls):
         if cls._client is None:
-            # 1. Mode app : backend.hub_client (depuis une app HUBapp_TEMPLATE_base)
-            try:
-                from backend.hub_client import hub_client as real
-                cls._client = real
-            except Exception:
-                # 2. Mode standalone : client HTTP direct (depuis le méta-repo, via env)
-                try:
-                    from hub_mcp.standalone_client import StandaloneHubClient
-                    cls._client = StandaloneHubClient()
-                except Exception as exc2:
-                    raise RuntimeError(
-                        "hub_mcp: aucun backend utilisable. Soit lancer depuis une app "
-                        "HUBapp_TEMPLATE_base (expose `backend.hub_client`), soit définir "
-                        "les variables d'env HUB_BASE_URL / HUB_ADMIN_USERNAME / "
-                        "HUB_ADMIN_PASSWORD pour le mode standalone (ex: méta-repo, dans .secrets)."
-                    ) from exc2
+            cls._client = _ViaHeaderClient(cls._resolve_raw())
         return cls._client
 
     def __getattr__(self, name):
