@@ -92,11 +92,13 @@ class StandaloneHubClient:
             )
         self._token = token
 
-    async def call_hub_endpoint(self, path: str, method: str = "GET", json=None, params=None, data=None, **_kwargs):
+    async def call_hub_endpoint(self, path: str, method: str = "GET", json=None, params=None, data=None, headers=None, **_kwargs):
         """Appelle une route du Hub et retourne le JSON (ou le texte sinon).
 
         Signature compatible avec ``backend.hub_client.hub_client.call_hub_endpoint``.
         Accepte ``params`` (query string) et ``data`` (form-encoded body).
+        ``headers`` est fusionne avec la base auth — le marqueur ``X-Hub-Via``
+        garde la priorite sur toute valeur fournie.
         """
         with self._lock:
             if self._token is None:
@@ -104,11 +106,14 @@ class StandaloneHubClient:
             url = f"{self._base_url}{path}"
             # 2 tentatives max : la 2e après un re-login si 401 (token expiré).
             for attempt in (1, 2):
-                headers = _via_headers({"Authorization": f"Bearer {self._token}"})
+                base = {"Authorization": f"Bearer {self._token}"}
+                if headers:
+                    base.update(headers)
+                req_headers = _via_headers(base)
                 # follow_redirects=True : FastAPI redirige souvent les routes sans
                 # trailing slash (ex: /api/apps → 307 /api/apps/). Sans ça, l'appel
                 # retourne un body vide non-JSON.
-                r = httpx.request(method, url, json=json, params=params, data=data, headers=headers, timeout=30, follow_redirects=True)
+                r = httpx.request(method, url, json=json, params=params, data=data, headers=req_headers, timeout=30, follow_redirects=True)
                 if r.status_code == 401 and attempt == 1:
                     self._login()
                     continue

@@ -9,6 +9,7 @@ import asyncio
 import json
 import sys
 import os
+from types import MappingProxyType
 
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), ".."))
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..", "backend"))
@@ -145,7 +146,7 @@ def filter_tools_by_profile(tools, handlers, profile):
 # Marqueur d'origine pose par hub-mcp sur tous ses appels Hub-bound (valeur
 # fixe) : il est emis par hub-mcp uniquement, jamais globalement par le socle
 # (les appels natifs des apps ne doivent jamais etre marques).
-VIA_HEADER = {"X-Hub-Via": "hub-mcp"}
+VIA_HEADER = MappingProxyType({"X-Hub-Via": "hub-mcp"})
 
 # Sentinelle : distingue « json non fourni » de « json=None » (pas de kwarg
 # json superflu lors de la delegation).

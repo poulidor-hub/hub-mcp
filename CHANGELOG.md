@@ -1,5 +1,15 @@
 # Changelog — hub-mcp
 
+## [0.17.1] - 18 décembre 2026
+### ⚡ Hygiène : VIA_HEADER figé, signature `headers` explicite, pin mcp<2
+
+| Élément | Détail |
+|---------|--------|
+| **tools.py** | `VIA_HEADER` (marqueur d'origine) figé en `MappingProxyType` — plus de risque de mutation accidentelle du marqueur ; usages inchangés (`dict(VIA_HEADER)`/unpacking fonctionnent tel quel). |
+| **standalone_client.py** | `call_hub_endpoint(..., **_kwargs)` avalait silencieusement un kwarg `headers` : signature explicite `headers=None` — fusion avec les headers de base via `_via_headers()` existante, le marqueur `X-Hub-Via` garde la priorité. |
+| **pyproject.toml** | Pin `mcp>=1,<2` : mcp 2.x retire `Server.list_tools` → crash du serveur hub-mcp 0.17.x (constaté live). |
+| **Tests** | 66 passed (63 → 66 ; 3 nouveaux : immuabilité `VIA_HEADER`, signature `headers` explicite, fusion headers avec priorité du marqueur). |
+
 ## [0.17.0] — 2026-12-17
 
 ### BREAKING — hub_raw_call, hub_backup_restore et hub_atelier_close_all quittent le profil `support`
