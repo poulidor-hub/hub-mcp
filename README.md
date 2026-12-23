@@ -6,7 +6,7 @@ Serveur MCP (Model Context Protocol) exposant **66 outils** au LLM opencode pour
 le Hub et les applications du parc POULIDOR : gestion des apps, utilisateurs, backups,
 messagerie, audit, découverte de services M2M…
 
-**Stack :** Python ≥ 3.10 · SDK `mcp` (seule dépendance runtime) · transport stdio
+**Stack :** Python ≥ 3.10 · SDK `mcp` et `httpx` · transport stdio
 
 ---
 
