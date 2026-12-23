@@ -1,5 +1,10 @@
 # Changelog — hub-mcp
 
+## [0.17.2] - 23 décembre 2026
+
+### ⚡ Dépendances et documentation
+- `httpx` déclaré parmi les dépendances. Badge de version du README aligné sur `pyproject.toml`.
+
 ## [0.17.1] - 18 décembre 2026
 ### ⚡ Hygiène : VIA_HEADER figé, signature `headers` explicite, pin mcp<2
 
