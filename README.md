@@ -1,6 +1,6 @@
 # hub-mcp — Serveur MCP du parc POULIDOR
 
-![version](https://img.shields.io/badge/version-0.16.4-blue)
+![version](https://img.shields.io/badge/version-0.17.1-blue)
 
 Serveur MCP (Model Context Protocol) exposant **66 outils** au LLM opencode pour piloter
 le Hub et les applications du parc POULIDOR : gestion des apps, utilisateurs, backups,
